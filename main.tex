@@ -1,0 +1,270 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx,booktabs,caption}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}{./}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\linespread{1}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{3pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\newcommand{\compactitems}{\setlength{\itemsep}{1pt}\setlength{\topsep}{2pt}\setlength{\parsep}{0pt}}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-7pt plus -2pt minus -1pt}{3pt}{\normalfont\fontsize{13}{15}\selectfont\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-5pt plus -1pt minus -1pt}{2pt}{\normalfont\normalsize\bfseries}}
+\makeatother
+\renewcommand{\topfraction}{0.95}\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.05}\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{4}\setcounter{bottomnumber}{3}\setcounter{totalnumber}{6}
+\emergencystretch=1em
+\raggedbottom
+\begin{document}
+\begin{center}
+{\Large\bfseries Symmetry-Preserving Circuit Design for VQE}\par
+\vspace{2pt}
+{\normalsize\bfseries Ground-State Energy Estimation of a Six-Spin XXZ Model}\par
+\vspace{4pt}
+Xingzhi Dai\quad$\vert$\quad ECE 520 --- Quantum Engineering\par
+December 6, 2026
+\end{center}
+\vspace{-6pt}
+\section*{Abstract}
+
+In this project, we compare two quantum circuit designs for the Variational Quantum Eigensolver (VQE) using a six-spin XXZ model. One circuit consists of independent single-qubit rotations and CNOT gates, while the other preserves the total magnetization of the system. We compare their convergence speed and relative energy errors under the same CNOT budget and number of energy evaluations. With 12 and 18 CNOT gates, the magnetization-conserving circuit achieves lower energy errors with fewer trainable parameters and fewer energy evaluations. We also introduce depolarizing noise to both circuits. Although the magnetization-conserving circuit achieves lower energy errors under noise, the additional errors introduced by noise are similar for both circuits.
+
+\section{Introduction}
+
+The Variational Quantum Eigensolver (VQE) is a hybrid algorithm that uses quantum and classical computers to calculate the ground-state energy of a physical system \cite{peruzzo2014}. In VQE, a quantum circuit is used to prepare a quantum state, and a classical optimizer adjusts the trainable parameters of the circuit to bring the energy of the quantum state closer to the ground-state energy. Different circuit designs lead to different effects of the trainable parameters on the quantum state, which directly affect the accuracy and optimization efficiency of VQE.
+
+Many physical systems have conservation properties, such as particle number conservation in electronic systems and total magnetization conservation in spin systems. Their ground states lie within specific symmetry subspaces. General quantum circuits do not use these conservation properties and may generate quantum states outside the target subspace during optimization, which may slow down the optimization process. Gard et al. designed quantum circuits based on the symmetries of physical systems to improve the performance of VQE by restricting the search space \cite{gard2020}.
+
+On real quantum computers, quantum gates are not ideal. Two-qubit gates are more difficult to implement and have higher error rates than single-qubit gates. Quantum gate noise can also break the original conservation properties of a circuit \cite{streif2021}.
+
+We use a two-dimensional XXZ model consisting of six spins to compare an unconstrained circuit and a magnetization-conserving circuit. Under the same CNOT budget and number of energy evaluations, we compare the convergence speed and ground-state energy accuracy of the two circuits. We then introduce depolarizing noise to study their performance under noisy conditions.
+
+\section{Physical Model and VQE}
+
+We use an XXZ model consisting of six spins. The six spins are arranged in a $2\times3$ lattice with seven nearest-neighbor interactions. As shown in Fig. 1, each spin is represented by a qubit.
+
+The Hamiltonian of the system is
+
+\[ H=J\sum_{\langle i,j\rangle} (X_iX_j+Y_iY_j+\Delta Z_iZ_j), \]
+
+where $J$ represents the interaction strength between neighboring spins, and $\Delta$ represents the relative interaction strength along the Z direction compared with the X and Y directions. We set $J=1$ and $\Delta=1.5$.
+
+The $X_iX_j+Y_iY_j$ term describes the exchange of excitations between neighboring spins, while the $\Delta Z_iZ_j$ term describes the anisotropic interaction along the Z direction.
+
+The exchange of excitations changes one spin from $|0\rangle$ to $|1\rangle$ and the other from $|1\rangle$ to $|0\rangle$. The ZZ interaction does not change the excitation number either. Therefore, the total excitation number $N$ remains unchanged.
+
+For six qubits, the dimension of the Hilbert space is
+
+\[ 2^6=64. \]
+
+Since we use antiferromagnetic interactions, the system tends to reduce the absolute value of its total magnetization. The Hamiltonian also has global spin-flip symmetry. Therefore, we choose the subspace with zero total magnetization, which corresponds to
+
+\[ N=3. \]
+
+By using magnetization conservation to fix the total excitation number at three, the dimension of the Hilbert space is reduced to
+
+\[ \binom{6}{3}=20. \]
+
+Through exact diagonalization of the Hamiltonian, we confirm that the ground state lies in the $N=3$ subspace and obtain the ground-state energy:
+
+\[ E_0=-14.780355J. \]
+
+The ground state is a superposition of different spin configurations within this subspace. The two configurations with the highest probabilities are shown in Fig. 2.
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}[t]{0.35\textwidth}\centering
+\includegraphics[width=0.95\linewidth,height=1.05in,keepaspectratio]{figure1_lattice.pdf}
+\caption{Six-spin XXZ model with seven nearest-neighbor interactions.}\label{fig:model}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.60\textwidth}\centering
+\includegraphics[width=\linewidth,height=1.05in,keepaspectratio]{figure2_ground_configurations.pdf}
+\caption{Two dominant spin configurations of the ground state. Digits follow $q_0,\ldots,q_5$.}\label{fig:ground}
+\end{minipage}
+\end{figure}
+
+In VQE, we first prepare a quantum state using a quantum circuit with trainable parameters:
+
+\[ |\psi(\boldsymbol{\theta})\rangle =U(\boldsymbol{\theta})|\psi_0\rangle, \]
+
+where $\boldsymbol{\theta}$ represents the trainable parameters of the quantum circuit, and $|\psi_0\rangle$ is the initial quantum state.
+
+For each set of parameters, we calculate the energy expectation value of the current quantum state:
+
+\[ E(\boldsymbol{\theta}) =\langle\psi(\boldsymbol{\theta})| H|\psi(\boldsymbol{\theta})\rangle. \]
+
+The classical optimizer iteratively trains the parameters to minimize the energy.
+
+Any normalized quantum state can be expressed as a superposition of the eigenstates of the Hamiltonian:
+
+\[ |\psi(\boldsymbol{\theta})\rangle =\sum_i c_i|E_i\rangle. \]
+
+The energy expectation value of the current quantum state is
+
+\[ E(\boldsymbol{\theta}) =\sum_i|c_i|^2E_i. \]
+
+Since $E_0$ is the lowest eigenvalue of the Hamiltonian, all eigenvalues $E_i$ are greater than or equal to $E_0$. Therefore,
+
+\[ E(\boldsymbol{\theta}) \geq E_0\sum_i|c_i|^2=E_0. \]
+
+By minimizing the energy expectation value, we can approximate the ground-state energy of the system.
+
+We use the relative energy error to evaluate the accuracy of VQE:
+
+\[ \epsilon= \frac{E(\boldsymbol{\theta})-E_0}{|E_0|} \times100\%. \]
+
+\section{Circuit Design}
+
+We design two types of quantum circuits: an unconstrained circuit and a magnetization-conserving circuit.
+
+\subsection{Unconstrained Circuit}
+
+The unconstrained circuit consists of independent $R_y$ rotation gates and CNOT gates. As shown in Fig. 3(a), the $R_y$ gates change the states of individual qubits, while the CNOT gates create entanglement between qubits.
+
+Both $R_y$ and CNOT gates can change the total excitation number. Therefore, the circuit allows transitions between different magnetization subspaces, and its search space is not restricted by magnetization conservation.
+
+\subsection{Magnetization-Conserving Circuit}
+
+To preserve the total excitation number, we use exchange gates to exchange excitations between neighboring qubits:
+
+\[\begin{aligned}
+U_{\mathrm{ex}}(\theta)|00\rangle=|00\rangle \\ U_{\mathrm{ex}}(\theta)|01\rangle= \cos\frac{\theta}{2}|01\rangle+ \sin\frac{\theta}{2}|10\rangle \\ U_{\mathrm{ex}}(\theta)|10\rangle= -\sin\frac{\theta}{2}|01\rangle+ \cos\frac{\theta}{2}|10\rangle \\ U_{\mathrm{ex}}(\theta)|11\rangle=|11\rangle
+\end{aligned}\]
+
+Under this gate, $|00\rangle$ and $|11\rangle$ remain unchanged, while $|01\rangle$ and $|10\rangle$ can be converted into each other. Therefore, the total excitation number remains unchanged for any value of $\theta$.
+
+Each exchange gate consists of two CNOT gates and single-qubit rotation gates, with only one independent trainable parameter.
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}{0.34\textwidth}\centering
+{\small (a) Unconstrained}\par\vspace{2pt}
+\includegraphics[height=0.88in,trim=400bp 260bp 1500bp 270bp,clip]{figure3_circuit_units.png}
+\end{minipage}\hfill
+\begin{minipage}{0.64\textwidth}\centering
+{\small (b) Magnetization-conserving}\par\vspace{2pt}
+\includegraphics[height=0.88in,trim=1330bp 260bp 50bp 270bp,clip]{figure3_circuit_units.png}
+\end{minipage}
+\caption{Basic circuit units. The X gates prepare the illustrated inputs.}\label{fig:3}
+\end{figure}
+
+\subsection{Circuit Resources}
+
+Two-qubit CNOT gates are more difficult to implement and have higher error rates than single-qubit $R_y$ gates. Therefore, we use the number of CNOT gates as the resource budget to measure the circuit cost.
+
+For the unconstrained circuit, each CNOT layer contains three CNOT gates. The first rotation layer contains three independent $R_y$ parameters, and each following rotation layer contains six independent $R_y$ parameters.
+
+For the magnetization-conserving circuit, every two CNOT gates correspond to one exchange gate and one independent trainable parameter.
+
+\begin{table}[!htbp]\centering
+\caption{Number of trainable parameters under different CNOT budgets.}\label{tab:parameters}
+\begin{tabular}{lrrr}\toprule
+CNOT budget & 6 & 12 & 18 \\\midrule
+Unconstrained & 9 & 21 & 33 \\
+Magnetization-conserving & 3 & 6 & 9 \\\bottomrule
+\end{tabular}\end{table}
+
+As shown in Table 1, under the same CNOT budget, the magnetization-conserving circuit reduces the number of trainable parameters by 66.7\%, 71.4\%, and 72.7\%, respectively. This reduces the number of parameters that the classical optimizer needs to optimize and can accelerate the optimization process.
+
+\section{Experimental Setup}
+
+We use Qiskit to simulate the two quantum circuits. Qubits 1, 3, and 5 are initialized in the excited state, while the remaining qubits are initialized in $|0\rangle$. We use COBYLA as the classical optimizer. Complete Python code and raw simulation data are available at \url{https://github.com/xingzhi0420/ece520-vqe-symmetry}.
+
+\subsection{Ideal Simulation}
+
+We conduct three groups of experiments with CNOT budgets of 6, 12, and 18. Each configuration is run three times independently, with a maximum of 150 energy evaluations per run. We take the median of the lowest energies obtained from the three runs as the result.
+
+\subsection{Noisy Simulation}
+
+We introduce depolarizing noise after single-qubit gates and CNOT gates.
+
+For a $d$-dimensional quantum system, depolarizing noise can be expressed as
+
+\[ \rho\rightarrow(1-p)\rho+p\frac{I}{d}, \]
+
+where $p$ is the depolarizing noise parameter, $\rho$ is the density matrix of the quantum state, and $I$ is the identity matrix. For single-qubit gates, $d=2$, and for two-qubit gates, $d=4$. This noise drives the affected quantum state toward a maximally mixed state.
+
+We fix the circuit parameters obtained from ideal optimization and conduct the following experiments:
+
+\begin{itemize}\compactitems
+\item We fix the CNOT budget at 12 and 18 and increase the CNOT noise parameter from 0 to 2\%. The single-qubit gate noise is set to zero to study the effect of CNOT noise independently.
+\item We fix the CNOT and single-qubit gate noise parameters at 0.5\% and 0.05\%, respectively, and conduct experiments with CNOT budgets of 12, 18, 24, 30, 36, and 48. We compare the relative energy errors under noise with those obtained under ideal conditions.
+\end{itemize}
+
+Each additional circuit configuration is optimized under ideal conditions using the same limit of 150 energy evaluations before noise is introduced.
+
+\section{Results and Discussion}
+
+\subsection{Ground-State Energy Accuracy}
+
+Figure 4 shows the relative energy errors of the two circuits as a function of the number of energy evaluations under ideal conditions with different CNOT budgets.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figure4_training.pdf}
+\caption{Convergence curves with CNOT budgets of 6, 12, and 18 under ideal conditions. Curves show medians over three runs.}\label{fig:4}
+\end{figure}
+
+In all three groups of experiments, the relative energy error of the magnetization-conserving circuit decreases rapidly during the early stage of optimization, while the unconstrained circuit requires more energy evaluations to reach similar errors.
+
+With 6 CNOT gates, the relative energy error of the magnetization-conserving circuit converges to 18.57\%, while the unconstrained circuit achieves a lower error of 15.25\%. This may be because the magnetization-conserving circuit has only three trainable parameters, which limits its expressibility.
+
+When the CNOT budget increases to 12 and 18, the magnetization-conserving circuit achieves both faster convergence and lower relative energy errors. As the CNOT budget increases, the number of trainable parameters in the unconstrained circuit increases from 9 to 33, but its accuracy does not improve. This may be because the classical optimizer requires more energy evaluations to optimize a larger number of parameters.
+
+The magnetization-conserving circuit limits the number of trainable parameters to between 3 and 9. With CNOT budgets of 12 and 18 and a target relative energy error of 20.3\%, the unconstrained circuit requires 40 and 122 energy evaluations, respectively, while the magnetization-conserving circuit requires only 8 and 11. This shows a clear advantage in convergence speed.
+
+\subsection{Noise Performance}
+
+Figure 5 shows the relative energy errors of the two circuits as a function of the CNOT noise parameter with CNOT budgets of 12 and 18.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{figure5_noise_scan.pdf}
+\caption{Relative energy errors as a function of CNOT depolarizing noise with CNOT budgets of 12 and 18. Single-qubit gates are ideal.}\label{fig:5}
+\end{figure}
+
+As the CNOT noise parameter increases from 0 to 2\%, the relative energy errors of both circuits increase approximately linearly. The magnetization-conserving circuit maintains lower relative energy errors throughout the tested range.
+
+However, the additional errors introduced by noise are similar for both circuits. This indicates that the higher accuracy of the magnetization-conserving circuit under noise mainly comes from its lower energy errors under ideal conditions, rather than its ability to suppress depolarizing noise.
+
+We then fix the CNOT and single-qubit gate noise parameters at 0.5\% and 0.05\%, respectively, and increase the CNOT budget from 12 to 48 to compare the accuracy of the two circuits.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.70\textwidth]{figure6_fixed_noise.pdf}
+\caption{Relative energy errors under fixed depolarizing noise with CNOT budgets from 12 to 48. CNOT noise is 0.5\% and single-qubit gate noise is 0.05\%. Curves show medians over three runs.}\label{fig:6}
+\end{figure}
+
+As the CNOT budget increases from 12 to 48, the relative energy error of the unconstrained circuit increases from 18.24\% to 49.44\%, while that of the magnetization-conserving circuit increases from 12.93\% to 19.81\%. Both circuits achieve their lowest relative energy errors at 12 CNOT gates among the tested configurations.
+
+Increasing the number of CNOT gates can improve the expressibility of a circuit, but it also introduces more gate noise. At the same time, a larger number of trainable parameters increases the workload of the classical optimizer. Therefore, increasing the circuit resources does not necessarily improve the accuracy under noise and a limited number of energy evaluations.
+
+Gard et al. designed circuits with the minimum number of parameters needed to prepare arbitrary states within a target symmetry subspace, and tested them on $H_2$ and $LiH$ molecules. They also showed that stricter symmetry constraints may require more CNOT gates, which can reduce accuracy under noise \cite{gard2020}. We instead use an XXZ spin model and compare circuits under matched CNOT and energy-evaluation budgets, without requiring them to cover the entire symmetry subspace.
+
+Maintaining the same CNOT budget was one experimental challenge because compilation can change gate counts. We therefore check the compiled CNOT count for each circuit. Another challenge was optimizing more parameters within 150 energy evaluations. Equal CNOT counts also do not imply equal single-qubit gate counts or circuit depths. Our simulations consider only depolarizing noise. Future work can test larger spin systems, other optimizers, and more realistic noise models.
+
+\section{Conclusion}
+
+For the six-spin XXZ model, the magnetization-conserving circuit achieves faster convergence and lower errors at 12 and 18 CNOTs with fewer trainable parameters. The 6-CNOT result shows that too few parameters can limit accuracy. Under fixed gate noise, it maintains lower errors across 12--48 CNOTs. This advantage mainly comes from its better ideal optimization results, while adding circuit resources does not necessarily improve accuracy within the same evaluation budget.
+
+\clearpage
+\begin{thebibliography}{9}
+\setlength{\itemsep}{5pt}
+\bibitem{peruzzo2014} A. Peruzzo et al., ``A variational eigenvalue solver on a photonic quantum processor,'' \emph{Nature Communications}, vol. 5, article 4213, 2014. \href{https://doi.org/10.1038/ncomms5213}{doi:10.1038/ncomms5213}.
+\bibitem{gard2020} B. T. Gard, L. Zhu, G. S. Barron, N. J. Mayhall, S. E. Economou, and E. Barnes, ``Efficient symmetry-preserving state preparation circuits for the variational quantum eigensolver algorithm,'' \emph{npj Quantum Information}, vol. 6, article 10, 2020. \href{https://doi.org/10.1038/s41534-019-0240-1}{doi:10.1038/s41534-019-0240-1}.
+\bibitem{streif2021} M. Streif, M. Leib, F. Wudarski, E. Rieffel, and Z. Wang, ``Quantum algorithms with local particle-number conservation: Noise effects and error correction,'' \emph{Physical Review A}, vol. 103, article 042412, 2021. \href{https://doi.org/10.1103/PhysRevA.103.042412}{doi:10.1103/PhysRevA.103.042412}.
+\end{thebibliography}
+\end{document}
