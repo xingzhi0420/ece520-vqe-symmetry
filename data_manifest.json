@@ -1,0 +1,16 @@
+{
+  ".gitignore": "f15f0b956bb734d9b6eca421914cc073e3a2b4803214037526e67e8ad44321b6",
+  "complete_experiments.py": "4f904414aa53b23acd57548eca9a59215b03b286d64c7c9cc0e55589f5efaaf8",
+  "data.zip": "371afc022fdce6372c409b884b49e635e27f93b902d59ff339020f9e55314306",
+  "dense_noise_scan.py": "594eb8f92b02c29fdb20f76963b94195994078190b9b3319c6e767d587c068dd",
+  "model.py": "d1a6c61729102b6ea4b78f1ced8adc4cee3f840702088034753c8208db84ef8d",
+  "plot_fixed_noise.py": "375dbcb96d6c4534d1288289c9c587701abc54971ecec1d178dbef73d52c5d62",
+  "README.md": "4b1c2ae05a3d3b1c2a0ff4ec85c78ea56cdeab24ac5ceb1ba50c1864d3fcd427",
+  "requirements.txt": "687fdf2fe923e36b7e5dfae592cd13993fa73a177b1a315023e07a76a57b58dd",
+  "rerun_ideal.py": "fe9174279400a035d15478acd6c4e80167ebd23b8abc32bd0692da95e5d57323",
+  "run_fixed_noise.py": "b752617cbc23ccd06e3785ac268cb7ca93189a5125f32879d76670b628166ef1",
+  "unpack_data.py": "955a770ad4a1cf52e1df3f629127e17c1a03c4ea3d5919a884a768b87acb18d5",
+  "validate_results.py": "2d432df65673a0c4294bb3c22b0f56af97094c22e5a9f81dddab2b650348f3ef",
+  "verify_fixed_noise.py": "79b98dce7c87d7f740ebb49dca6a1880a4c5251ff12c3815206a3e552f2748ba",
+  "verify_saved_results.py": "b33868eca36432692e27046ed0efe2b69287438b438879b90ca4e91b0fe32e62"
+}
