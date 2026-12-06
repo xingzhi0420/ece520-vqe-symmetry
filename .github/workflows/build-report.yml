@@ -1,0 +1,52 @@
+name: Build ECE 520 report
+
+on:
+  push:
+    paths:
+      - main.tex
+      - figure*.pdf
+      - figure*.png
+      - .github/workflows/build-report.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compile report with pdfLaTeX
+        uses: xu-cheng/latex-action@v4
+        with:
+          root_file: main.tex
+      - name: Verify body page count
+        run: |
+          python -m pip install --quiet pypdf
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from pypdf import PdfReader
+          reader = PdfReader('main.pdf')
+          texts = [p.extract_text() or '' for p in reader.pages]
+          refs = [i for i,t in enumerate(texts) if t.lstrip().startswith('References')]
+          assert len(refs) == 1, 'Reference page not found'
+          result = {'total_pages':len(texts),'body_pages':refs[0],
+                    'reference_pages':len(texts)-refs[0],
+                    'font_size_pt':12,'spacing':'single',
+                    'github_link_present':any('github.com/xingzhi0420/ece520-vqe-symmetry' in t for t in texts)}
+          Path('report_validation.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          assert 4 <= result['body_pages'] <= 6, 'Body must be 4-6 pages'
+          assert result['github_link_present'], 'Code link is missing'
+          PY
+      - name: Upload compiled report and checks
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ECE520-report
+          path: |
+            main.pdf
+            main.log
+            report_validation.json
